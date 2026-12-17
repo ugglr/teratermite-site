@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if page.url == "/" %}TeraTermite{% else %}{{ title }} · TeraTermite{% endif %}</title>
+{% set desc = description or summary %}{% if desc %}<meta name="description" content="{{ desc }}">
+{% endif %}<link rel="icon" href="/assets/icon.svg">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta property="og:title" content="{{ title or "TeraTermite" }}">
+{% if desc %}<meta property="og:description" content="{{ desc }}">
+{% endif %}<meta property="og:image" content="https://ugglr.github.io/teratermite-site/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<a class="name" href="/">{% include "logo.svg" %} TeraTermite</a>
+<nav aria-label="Main">
+<a href="/benchmarks/"{% if page.url == "/benchmarks/" %} aria-current="page"{% endif %}>Benchmarks</a>
+<a href="/progress/"{% if page.url == "/progress/" %} aria-current="page"{% endif %}>Progress</a>
+<a href="/updates/"{% if page.url == "/updates/" %} aria-current="page"{% endif %}>Updates</a>
+</nav>
+</header>
+<main id="main">
+{{ content | safe }}
+</main>
+<footer>
+<a href="https://www.carlw.se">Made by Carl-W</a>
+<a href="https://github.com/ugglr/teratermite-site">Source of this site</a>
+</footer>
+</body>
+</html>

@@ -1,0 +1,77 @@
+{
+  "intro": "Everything here was measured on a MacBook Pro with an M5 Pro and 48 GB of memory. Each section says when it was measured, how, and with which version of the engine.",
+  "sections": [
+    {
+      "id": "models",
+      "type": "table",
+      "title": "Models larger than memory",
+      "text": "The weights that every token needs stay in memory. The experts are read from the SSD when a token chooses them, and a cache keeps the ones that are used most.",
+      "columns": ["Model", "Tokens a second", "Memory used", "Weights", "File"],
+      "rows": [
+        ["DeepSeek V4.1 Flash, 10 GB expert cache", "13.5 to 15", "21 GB", "748 billion", "200 GB"],
+        ["DeepSeek V4.1 Flash, 14.6 GB expert cache", "14.5 to 17", "26 GB", "748 billion", "200 GB"],
+        ["Kimi K2.5", "3.1 to 3.5", "22.1 GB", "1.03 trillion", "239.5 GB"]
+      ],
+      "conditions": "14 and 15 December 2026. DeepSeek at 2 to 3 bits a weight, with its DSpark drafter; its file size leaves out the n-gram table. Kimi at 1 to 2 bits a weight, without a drafter. With these settings DeepSeek takes an expert that is already in memory when the one it would have chosen scores at most 0.2 better. Over 10,000 tokens that changed the loss by 0.45% (± 0.9%), and the most likely token was the same for 99.0% of them."
+    },
+    {
+      "id": "agent-jobs",
+      "type": "table",
+      "title": "Real jobs for a coding agent",
+      "text": "Three jobs in OpenCode on a small Python bookkeeping project: find and fix planted bugs, add date options, add currencies. They are graded by 20 hidden tests that the model never sees. Every model passed all 20, so what differs is the time.",
+      "columns": ["Model", "Time for all three", "Hidden tests", "API cost", "Runs on"],
+      "rows": [
+        ["Claude Sonnet 5.5", "2.6 min", "20 of 20", "$0.43", "Anthropic API"],
+        ["Claude Opus 5.5", "3.4 min", "20 of 20", "$0.83", "Anthropic API"],
+        ["Qwen4 35B-A3B", "18.4 min", "20 of 20", "none", "TeraTermite"],
+        ["DeepSeek V4.1 Flash", "49.9 min", "20 of 20", "none", "TeraTermite"]
+      ],
+      "conditions": "One run of each job. Qwen4, Sonnet and Opus on 17 December 2026, DeepSeek on 15 December with an older version of the engine (600c71d). Qwen4 ran with thinking on and wrote about 95,000 tokens, most of them thinking. Sonnet and Opus ran with OpenCode's defaults, without extended thinking, and wrote about 21,000 each."
+    },
+    {
+      "id": "qwen4-writing",
+      "type": "bars",
+      "title": "Qwen4 35B-A3B against Ollama: writing",
+      "text": "The same model file and the same prompts in both engines. The drafter is a small model that guesses the next tokens, and the big model checks them.",
+      "unit": "Tokens a second, higher is better",
+      "series": ["TeraTermite, DFlash 2 drafter", "Ollama 0.40.21", "TeraTermite, no drafter"],
+      "rows": [
+        { "label": "New code", "values": [105, 74, 66] },
+        { "label": "Editing a file", "values": [131, 84, 67] },
+        { "label": "Prose", "values": [72, 64, 68] }
+      ],
+      "conditions": "16 December 2026, TeraTermite 77ef291. Medians of 2 rounds, greedy, thinking off, replies of 514 to 600 tokens, each engine alone in memory. In a run a few hours earlier both engines were 3 to 14% faster."
+    },
+    {
+      "id": "qwen4-reading",
+      "type": "bars",
+      "title": "Qwen4 35B-A3B against Ollama: reading a prompt",
+      "text": "",
+      "unit": "Tokens a second, higher is better",
+      "series": ["TeraTermite", "Ollama 0.40.21"],
+      "rows": [
+        { "label": "1,000 tokens", "values": [2104, 2104] },
+        { "label": "7,200 tokens", "values": [2018, 1912] },
+        { "label": "18,200 tokens", "values": [1842, 1759] },
+        { "label": "31,400 tokens", "values": [1797, 1404] }
+      ],
+      "conditions": "From the same run. Differences of 2 to 3% are near the noise. Ollama's result for the longest prompt varied the most between runs: 1,626 in the one a few hours earlier, where TeraTermite read 1,831."
+    },
+    {
+      "id": "expert-cache",
+      "type": "bars",
+      "title": "Speed against memory",
+      "text": "Qwen4 has 18 GB of experts. This is how fast it writes when only part of them may stay in memory. The output is the same, bit for bit, at every size.",
+      "unit": "Tokens a second, higher is better",
+      "series": ["TeraTermite"],
+      "rows": [
+        { "label": "4 GB of experts", "values": [29.3] },
+        { "label": "6 GB", "values": [35.1] },
+        { "label": "8 GB", "values": [43.2] },
+        { "label": "12 GB", "values": [56.7] },
+        { "label": "16 GB", "values": [63.2] }
+      ],
+      "conditions": "16 December 2026, TeraTermite 32afa39. One token at a time, without a drafter. Reads from the SSD were slowed down to 125 µs plus 8.3 GB/s, the speed measured for files that macOS has not cached."
+    }
+  ]
+}

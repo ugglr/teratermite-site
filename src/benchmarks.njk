@@ -1,0 +1,22 @@
+---
+title: Benchmarks
+description: Measured speeds of TeraTermite, with the conditions of each test.
+---
+{% from "bars.njk" import bars %}
+<h1>Benchmarks</h1>
+<p>{{ benchmarks.intro | md | safe }}</p>
+{% for s in benchmarks.sections %}
+<section id="{{ s.id }}">
+<h2>{{ s.title }}</h2>
+{% if s.text %}<p>{{ s.text | md | safe }}</p>{% endif %}
+{% if s.type == "bars" %}{{ bars(s) }}{% else %}<div class="scroll" role="region" tabindex="0" aria-label="{{ s.title }}">
+<table>
+<thead><tr>{% for c in s.columns %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for r in s.rows %}<tr>{% for c in r %}{% if loop.first %}<th scope="row">{{ c }}</th>{% else %}<td>{{ c }}</td>{% endif %}{% endfor %}</tr>
+{% endfor %}</tbody>
+</table>
+</div>{% endif %}
+<p class="conditions">{{ s.conditions | md | safe }}</p>
+</section>
+{% endfor %}

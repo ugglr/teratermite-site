@@ -1,0 +1,9 @@
+---
+layout: base.njk
+---
+<article>
+<h1>{{ title }}</h1>
+<p><time datetime="{{ date | isodate }}">{{ date | date }}</time></p>
+{{ content | safe }}
+</article>
+<p><a href="/updates/">All updates</a></p>

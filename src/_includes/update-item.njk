@@ -1,0 +1,5 @@
+<li>
+<a href="{{ u.url }}">{{ u.data.title }}</a>
+<time datetime="{{ u.date | isodate }}">{{ u.date | date }}</time>
+<p>{{ u.data.summary | md | safe }}</p>
+</li>

@@ -1,0 +1,52 @@
+{
+  "intro": "How the speed has developed, commit by commit. Everything was measured on the same MacBook Pro with an M5 Pro and 48 GB of memory.",
+  "charts": [
+    {
+      "id": "qwen4-reading",
+      "title": "Qwen4 35B-A3B: reading a long prompt",
+      "text": "Twice as fast in just over three days.",
+      "unit": "Tokens a second, higher is better",
+      "points": [
+        { "time": "2026-12-13T09:34:18+08:00", "value": 1100, "commit": "a670d09", "change": "First version on the GPU" },
+        { "time": "2026-12-13T11:01:03+08:00", "value": 1210, "commit": "0b266c2", "change": "Faster reading of long prompts" },
+        { "time": "2026-12-13T13:55:04+08:00", "value": 1375, "commit": "1d08007", "change": "Multiplies F16 inputs in place" },
+        { "time": "2026-12-15T22:48:49+08:00", "value": 1716, "commit": "2da0221", "change": "Full attention on the matrix units" },
+        { "time": "2026-12-15T23:50:20+08:00", "value": 1864, "commit": "bcadf62", "change": "Linear attention reads a batch in two passes" },
+        { "time": "2026-12-16T01:10:28+08:00", "value": 1922, "commit": "f4e9607", "change": "Smaller tiles for experts with few tokens" },
+        { "time": "2026-12-16T01:36:26+08:00", "value": 1984, "commit": "274231d", "change": "Norms the streams while writing them" },
+        { "time": "2026-12-16T02:03:11+08:00", "value": 2014, "commit": "8ca0344", "change": "Averages the streams in their gate" },
+        { "time": "2026-12-16T13:16:10+08:00", "value": 2058, "commit": "df6cd6b", "change": "Builds a chunk's inputs on all cores" },
+        { "time": "2026-12-16T14:21:53+08:00", "value": 2070, "commit": "77ef291", "change": "Larger tiles for experts with many tokens" },
+        { "time": "2026-12-16T15:18:17+08:00", "value": 2197, "commit": "4debf87", "change": "Reads in chunks of 2,048 tokens" }
+      ],
+      "conditions": "The first three points are prompts of about 6,100 tokens in `tt-generate`, the others prompts of 8,192 tokens in `tt-bench-cache`. Where a range was measured, the point is its middle."
+    },
+    {
+      "id": "qwen4-code",
+      "title": "Qwen4 35B-A3B: writing code",
+      "text": "The same Python module each time, with a drafter that guesses the next tokens.",
+      "unit": "Tokens a second, higher is better",
+      "points": [
+        { "time": "2026-12-15T13:03:59+08:00", "value": 86, "commit": "997d78b", "change": "With the model's own MTP head" },
+        { "time": "2026-12-15T13:03:59+08:00", "value": 102, "commit": "997d78b", "change": "Adds the DFlash 2 drafter" },
+        { "time": "2026-12-15T19:50:46+08:00", "value": 109, "commit": "f327f16", "change": "Decodes weights with bit operations" },
+        { "time": "2026-12-16T02:47:21+08:00", "value": 111, "commit": "4825bb5", "change": "Faster passes of a few tokens" },
+        { "time": "2026-12-16T03:55:33+08:00", "value": 117, "commit": "9ad6a30", "change": "Runs the drafter in 8 bits" }
+      ],
+      "conditions": "Replies of 500 to 600 tokens with `tt-generate --chat`, greedy."
+    },
+    {
+      "id": "deepseek-writing",
+      "title": "DeepSeek V4.1 Flash: writing",
+      "text": "The complete model with 748 billion weights, with most of its experts on the SSD.",
+      "unit": "Tokens a second, higher is better",
+      "points": [
+        { "time": "2026-12-14T22:48:15+08:00", "value": 11.4, "commit": "f508875", "change": "Before reads were sorted by use" },
+        { "time": "2026-12-15T02:04:23+08:00", "value": 12.5, "commit": "a91a383", "change": "Reads the most useful guesses first" },
+        { "time": "2026-12-15T02:04:23+08:00", "value": 15.0, "commit": "a91a383", "change": "Adds the DSpark drafter" },
+        { "time": "2026-12-15T03:44:48+08:00", "value": 16.1, "commit": "600c71d", "change": "Runs the experts in memory while others are read" }
+      ],
+      "conditions": "Averages over three recorded replies, with 16 GB of experts in memory, or 14.6 GB and the drafter."
+    }
+  ]
+}

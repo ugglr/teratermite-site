@@ -1,0 +1,4 @@
+<ul class="updates">
+{% for u in collections.updates | head(3) %}{% include "update-item.njk" %}{% endfor %}
+</ul>
+<p><a href="/updates/">All updates</a></p>

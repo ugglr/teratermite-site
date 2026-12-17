@@ -1,0 +1,30 @@
+{% macro line(chart) -%}
+{%- set m = chart | plot -%}
+<div class="line">
+<p class="unit">{{ chart.unit }}</p>
+<div class="plot" role="img" aria-label="{{ m.aria }}">
+<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M{{ m.path }}"/></svg>
+{%- for t in m.yTicks -%}
+<div class="grid" style="bottom:{{ t.y }}%"></div><span class="yl" style="bottom:{{ t.y }}%">{{ t.label }}</span>
+{%- endfor -%}
+{%- for t in m.xTicks -%}
+<div class="xt" style="left:{{ t.x }}%"></div>
+{%- endfor -%}
+{%- for t in m.xLabels -%}
+<span class="xl" style="left:{{ t.x }}%">{{ t.label }}</span>
+{%- endfor -%}
+{%- for p in m.points -%}
+<div class="pt {{ p.at }}{% if loop.first %} first{% endif %}" style="left:{{ p.x }}%;bottom:{{ p.y }}%">{% if p.end %}<span class="val">{{ p.value }}</span>{% endif %}<span class="tip"><b>{{ p.value }}</b>{{ p.change }}<br>{{ p.when }}</span></div>
+{%- endfor -%}
+</div>
+<details><summary>All measurements</summary>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Date</th><th scope="col">Change</th><th scope="col">{{ m.valueHeader }}</th><th scope="col">Version</th></tr></thead>
+<tbody>
+{%- for p in m.points -%}
+<tr><td>{{ p.when }}</td><td>{{ p.change }}</td><td>{{ p.value }}</td><td><code>{{ p.commit }}</code></td></tr>
+{%- endfor -%}
+</tbody></table></div>
+</details>
+</div>
+{%- endmacro %}

@@ -1,0 +1,15 @@
+---
+title: Progress
+description: How the speed of TeraTermite has changed, measurement by measurement.
+---
+{% from "line.njk" import line %}
+<h1>Progress</h1>
+<p>{{ progress.intro | md | safe }}</p>
+{% for c in progress.charts %}
+<section id="{{ c.id }}">
+<h2>{{ c.title }}</h2>
+{% if c.text %}<p>{{ c.text | md | safe }}</p>{% endif %}
+{{ line(c) }}
+<p class="conditions">{{ c.conditions | md | safe }}</p>
+</section>
+{% endfor %}

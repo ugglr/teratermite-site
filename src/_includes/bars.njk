@@ -1,0 +1,16 @@
+{% macro bars(section) %}
+{% set max = section.rows | maxValue %}
+{% set multi = section.series.length > 1 %}
+<table class="bars">
+<caption>{{ section.unit }}</caption>
+<colgroup><col class="label"><col></colgroup>
+<thead class="visually-hidden"><tr><th scope="col">Group</th><th scope="col">{% if multi %}Series and value{% else %}Value{% endif %}</th></tr></thead>
+{% for row in section.rows %}<tbody>
+{% for v in row.values %}<tr>
+{% if loop.first %}<th scope="{% if multi %}rowgroup" rowspan="{{ row.values.length }}{% else %}row{% endif %}">{{ row.label }}</th>
+{% endif %}<td>{% if multi %}<small>{{ section.series[loop.index0] }}</small>{% endif %}
+<span class="track"><span class="bar b{{ loop.index }}" style="--w:{{ (v / max * 100) | round(2) if max else 0 }}"></span><span class="num">{{ v | number }}</span></span></td>
+</tr>
+{% endfor %}</tbody>
+{% endfor %}</table>
+{% endmacro %}
