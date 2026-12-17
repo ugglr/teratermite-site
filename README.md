@@ -1,6 +1,6 @@
 # teratermite-site
 
-[![TeraTermite, language models larger than your Mac's memory: the logo next to a mechanical termite with glowing eyes](src/assets/og.jpg)](https://ugglr.github.io/teratermite-site/)
+[![TeraTermite, a trillion weights, one bite at a time: the logo next to a mechanical termite with glowing eyes](src/assets/og.jpg)](https://ugglr.github.io/teratermite-site/)
 
 The website of TeraTermite: benchmarks, progress and updates, built with [Eleventy](https://www.11ty.dev) into plain HTML and published on GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`.
 

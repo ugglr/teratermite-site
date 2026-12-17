@@ -3,9 +3,9 @@ description: TeraTermite is an inference engine that runs language models larger
 ---
 {% from "line.njk" import line %}
 
-# Language models larger than your Mac's memory
+# A trillion weights, one bite at a time
 
-TeraTermite is an inference engine for Macs with Apple silicon. It is made for mixture-of-experts models, where each token uses only a small part of the weights: the part that every token needs stays in memory, and the rest is read from the SSD as it is chosen.
+TeraTermite runs language models larger than your Mac's memory. It is an inference engine for Apple silicon, made for mixture-of-experts models, where each token uses only a small part of the weights: the part that every token needs stays in memory, and the rest is read from the SSD as it is chosen.
 
 <img class="hero" src="/assets/hero.webp" width="860" height="522" alt="A mechanical termite with glowing eyes and circuits in its shell, standing on a small silver computer.">
 
@@ -17,7 +17,7 @@ TeraTermite is an inference engine for Macs with Apple silicon. It is made for m
 
 All measured on a MacBook Pro with an M5 Pro and 48 GB. [The benchmarks](/benchmarks/) say how.
 
-## Why
+## Nobody can ban your Mac
 
 What if Anthropic or OpenAI banned you and it became final? The only way forward would be local AI, and here is my take on that:
 
