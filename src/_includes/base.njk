@@ -23,7 +23,7 @@
 <a href="/updates/"{% if page.url == "/updates/" %} aria-current="page"{% endif %}>Updates</a>
 </nav>
 </header>
-<main id="main">
+<main id="main"{% if page.url == "/" %} class="home"{% endif %}>
 {{ content | safe }}
 </main>
 <footer>

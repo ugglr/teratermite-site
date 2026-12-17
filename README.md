@@ -11,4 +11,5 @@ npm start       # http://localhost:8080
 
 - **An update:** add `src/updates/YYYY-MM-DD-a-slug.md` with `title`, `date` and `summary`.
 - **A point on a progress chart:** add it to `src/_data/progress.json`, with the time and the commit it was measured at.
+- **The models on the front page:** edit `src/_data/models.json`. `rate` is the speed that the replay writes at.
 - **A benchmark:** edit `src/_data/benchmarks.json`. A section is a `table` or `bars`. Its `conditions` say when, on what and with which version of the engine it was measured.

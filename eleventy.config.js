@@ -66,6 +66,7 @@ function plot(chart) {
 module.exports = function (eleventyConfig) {
   eleventyConfig.addPlugin(HtmlBasePlugin);
   eleventyConfig.addPassthroughCopy("src/style.css");
+  eleventyConfig.addPassthroughCopy("src/replay.js");
   eleventyConfig.addPassthroughCopy("src/assets");
   eleventyConfig.addGlobalData("layout", "base.njk");
 

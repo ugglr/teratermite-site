@@ -1,0 +1,36 @@
+[
+  {
+    "name": "Kimi K2.5",
+    "weights": "1.03 trillion weights",
+    "speed": "3.1 to 3.5",
+    "rate": 3.1,
+    "file": 239.5,
+    "memory": 22.1,
+    "size": "239.5 GB file, running in 22.1 GB of memory",
+    "note": "1 to 2 bits a weight."
+  },
+  {
+    "name": "DeepSeek V4.1 Flash",
+    "weights": "748 billion weights",
+    "speed": "13.5 to 15",
+    "rate": 13.5,
+    "file": 200,
+    "memory": 21,
+    "size": "200 GB file, running in 21 GB of memory",
+    "note": "2 to 3 bits a weight, with the DSpark drafter."
+  },
+  {
+    "name": "Qwen4 35B-A3B",
+    "weights": "35 billion weights",
+    "speed": "105",
+    "rate": 105,
+    "file": 35.9,
+    "memory": 24.4,
+    "size": "35.9 GB file, all in memory except an 11.5 GB table",
+    "note": "Writing code with the DFlash 2 drafter. Ollama writes 74 on the same Mac.",
+    "other": {
+      "name": "Ollama",
+      "rate": 74
+    }
+  }
+]

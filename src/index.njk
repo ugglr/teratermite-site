@@ -1,0 +1,71 @@
+---
+description: TeraTermite is an inference engine that runs language models larger than your Mac's memory, by reading their experts from the SSD.
+---
+{% from "line.njk" import line %}
+{% macro bite(text, n) %}<span class="bite bite-{{ n }}" data-text="{{ text }}"><span>{{ text }}</span></span>{% endmacro %}
+<div class="opening">
+<h1>{{ bite("A trillion", 1) }} {{ bite("weights,", 2) }} <br>{{ bite("one bite", 3) }} {{ bite("at a time", 0) }}</h1>
+<div class="intro">
+<p>TeraTermite runs language models larger than your Mac's memory. It is an inference engine for Apple silicon, made for mixture-of-experts models, where each token uses only a small part of the weights: the part that every token needs stays in memory, and the rest is read from the SSD as it is chosen.</p>
+<p class="actions"><a class="button" href="#models">See how fast it writes</a> <a href="/benchmarks/">All benchmarks</a></p>
+</div>
+<img src="/assets/hero.webp" width="860" height="522" alt="A mechanical termite with glowing eyes and circuits in its shell, standing on a small silver computer.">
+</div>
+
+<section id="models">
+<h2>Models up to five times the Mac's memory</h2>
+<p>All measured on a MacBook Pro with an M5 Pro and 48 GB, and <a href="/benchmarks/">the benchmarks</a> say how. Each bar is a model's file, and the bright part is the memory it takes.</p>
+<table class="models">
+<thead><tr><th scope="col">Model</th><th scope="col">Tokens a second</th><th scope="col">File and memory</th></tr></thead>
+<tbody>
+{% for m in models %}<tr>
+<th scope="row">{{ m.name }}<small>{{ m.weights }}</small></th>
+<td class="speed"><b>{{ m.speed | replace(" to ", " <i>to</i> ") | safe }}</b><span class="unit">tokens a second</span>
+<button type="button" hidden data-rate="{{ m.rate }}" data-name="{{ m.name }}">Watch {{ m.rate }} a second</button>{% if m.other %}
+<button type="button" hidden data-rate="{{ m.other.rate }}" data-name="{{ m.other.name }}">Watch {{ m.other.name }}'s {{ m.other.rate }}</button>{% endif %}</td>
+<td><div class="size" style="--file:{{ (m.file / models[0].file * 100) | round(1) }}%;--memory:{{ (m.memory / m.file * 100) | round(1) }}%"></div>{{ m.size }}<small>{{ m.note }}</small></td>
+</tr>
+{% endfor %}</tbody>
+</table>
+<figure class="replay" data-tokens="{{ replay.tokens }}">
+<figcaption>Qwen4 wrote this code in <a href="/benchmarks/#agent-jobs">one of the benchmark jobs</a>, where it passed all the hidden tests. <span hidden>Pick a speed above to watch it being written.</span></figcaption>
+<pre tabindex="0" role="region" aria-label="Code that Qwen4 wrote">{{ replay.text }}</pre>
+<p class="status" hidden><span role="status"></span> <span class="count"></span> <button type="button">Show all of it</button></p>
+</figure>
+</section>
+
+<section class="why">
+<h2>Nobody can ban your Mac</h2>
+<div>
+<p>What if Anthropic or OpenAI banned you and it became final? The only way forward would be local AI, and here is my take on that:</p>
+<p>My bro math is saying that a 1T param model at 4(ish) bits will be the local AI coding workhorse professionals will need. At the current RAM prices that is extremely expensive hardware, and the 1T models that exists are not good enough yet.</p>
+<p>However, looking at the leap Qwen4 35B just did, I think the road to 1T is a mission well worth working on. We are at the mercy of the AI companies, and when they decide to ban they won't even tell you a reason. They can say anything vague and you cannot do anything about it. Zip. Nada. You are done.</p>
+<p>Let's not even think about all the context you've built up over the years, are you ready to start from scratch again?</p>
+<p>So, let's hear it, what is your AI contingency plan?</p>
+<p>Carl-W</p>
+</div>
+</section>
+
+<section>
+<h2>Read ahead, guess ahead, double-check</h2>
+<dl class="how">
+<div><dt>Read ahead</dt><dd>The next layers' experts come from the SSD while the GPU works on the current one.</dd></div>
+<div><dt>Guess ahead</dt><dd>Several tokens are guessed at a time, and only those that the model would have written itself are kept.</dd></div>
+<div><dt>Double-check</dt><dd>The GPU code is checked against a slow and simple CPU version of each model.</dd></div>
+</dl>
+<p>It serves the OpenAI and Anthropic APIs on your own Mac, so OpenCode and Claude Code can use it.</p>
+</section>
+
+<section>
+<h2>Faster, commit by commit</h2>
+<p>{{ progress.charts[0].title }}. {{ progress.charts[0].text }}</p>
+{{ line(progress.charts[0]) }}
+<p class="conditions">{{ progress.charts[0].conditions | md | safe }}</p>
+<p><a href="/progress/">All progress</a></p>
+</section>
+
+<section>
+<h2>Latest updates</h2>
+{% include "latest.njk" %}
+</section>
+<script src="/replay.js" defer></script>
