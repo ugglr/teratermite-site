@@ -1,0 +1,17 @@
+---
+title: Termites from one prompt
+description: Qwen4 35B-A3B wrote a working termite simulation on a MacBook Pro in 99 seconds, from one prompt.
+---
+<h1>Termites from one prompt</h1>
+<p>Qwen4 35B-A3B wrote this page on a MacBook Pro in 99 seconds, from the prompt below: 8,471 tokens at 86 tokens a second, about 6,200 of them thinking. Nothing left the Mac, and the page is shown as the model wrote it.</p>
+<a href="/showcase/termites.html"><img src="/assets/termites.webp" width="1800" height="1050" alt="Copper-coloured wood chips gathered into piles on a dark grid, with small grey and red dots for the termites, and the page's controls along the top."></a>
+<p class="actions"><a class="button" href="/showcase/termites.html">Run it</a></p>
+<p>It fills the window. At the default speed the chips start to gather within a minute; at full speed the picture above takes about two and a half minutes.</p>
+<h2>The prompt</h2>
+<blockquote>
+<p>Make a single HTML file, with no libraries and nothing loaded from the internet, that simulates termites building piles of wood chips, after Mitchel Resnick's StarLogo termites. Wood chips start scattered at random on a grid. Each termite wanders with small random turns. When a termite that carries nothing walks onto a chip, it picks the chip up. When a termite that carries a chip walks onto another chip, it looks for an empty cell next to it and drops its chip there. After it picks up a chip, and after it drops one, it walks straight on for about 20 cells before it wanders again, so that it does not undo its own work. There is no rule about piles, but the chips still end up in a few big piles: at the default speed, big piles should show within about a minute. Draw it on a canvas that fills the window, on a #0d0f12 background, with the chips in #c07a45 and the termites as small light grey dots that turn #ff3b1d while they carry a chip. Add a step counter, buttons to pause and restart, and sliders for the speed and the number of termites. It should also work on a phone.</p>
+</blockquote>
+<h2>How it was made</h2>
+<p>On 18 December 2026, with TeraTermite 250136f and its defaults (the model's own MTP drafting, thinking on, a context of 131,072 tokens), on a MacBook Pro with an M5 Pro and 48 GB of memory, on power with the energy mode on High Power. The prompt went to the server's chat API on its own, with no system prompt.</p>
+<p>It was the second prompt. The first page ran too, but its termites went straight back to wandering after picking up or dropping a chip, so they kept undoing their own work, and after two minutes at full speed the chips had hardly moved into piles. Resnick's termites walk away first, so the second prompt says so, and asks for piles within a minute.</p>
+<p><a href="/showcase/termites.html">The page</a>, <a href="/showcase/termites-thinking.txt">the model's thinking</a> and <a href="/showcase/termites-answer.txt">its whole answer</a>, as written.</p>

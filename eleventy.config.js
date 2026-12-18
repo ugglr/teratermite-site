@@ -68,6 +68,10 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy("src/style.css");
   eleventyConfig.addPassthroughCopy("src/replay.js");
   eleventyConfig.addPassthroughCopy("src/assets");
+  eleventyConfig.addPassthroughCopy("src/showcase/termites.html");
+  eleventyConfig.ignores.add("src/showcase/termites.html"); // copied as is, never a template
+  eleventyConfig.addPassthroughCopy("src/showcase/termites-thinking.txt");
+  eleventyConfig.addPassthroughCopy("src/showcase/termites-answer.txt");
   eleventyConfig.addGlobalData("layout", "base.njk");
 
   eleventyConfig.addFilter("date", (value) =>

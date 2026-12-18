@@ -1,0 +1,383 @@
+Let's think about the design: a grid, say 200x200 cells, canvas full-screen. Cell size is computed to fit the window. Chips are placed scattered randomly at first, probably 20% of the cells. Termites wander.
+
+Behavior per Resnick's StarLogo termites:
+- Wandering: random small turns (e.g., move forward with random heading; each step, small random heading change).
+- Not carrying → enters a chip cell → picks up the chip (removes the chip).
+- Carrying → enters a chip cell → looks for an empty adjacent cell (8-neighbor?) → drops the chip there.
+- After picking up, or after dropping, walks straight for about 20 steps before wandering again.
+
+Implementation: per termite: x, y (floating-point coordinates on the grid), direction angle, carrying flag, straightCounter. Each tick: move forward by stepSize (small, like 0.7 cells per tick?) Actually simpler: move along a sub-step grid. Let's do smooth movement: termite position is float; each frame move step*speed. Cell = floor(x), floor(y).
+
+Speed slider: steps per frame, or a multiplier on steps-per-second. Default speed: big pile within about 1 minute. Need tuning: grid is probably 160x160, chip density 25%, termites 200, ~60 ticks/sec, each tick moves 1 cell. 60 sec → 3600 ticks per termite. Should be fine.
+
+Let's actually tune: chip density probably 0.25. With a memory of 20 straight steps, piles form quickly.
+
+Wandering: each tick, angle += (random-0.5)*0.5 while wandering; during straight, keep angle. After 20 straight steps, resume wandering.
+
+Carrying chip cell → drop: search 8-neighbor cells for empty cell (no chip, not occupied by chip? just no chip). Place chip there. If none empty, keep carrying? Just skip the drop (keep carrying) — or pick one of the adjacent cells. Keep carrying.
+
+Also, should termites avoid stacking on top of the chip they just dropped? Memory of 20 straight steps handles that; also, while carrying and memory>0, don't drop when walking over a chip. Drop rule: "when a termite carrying a chip steps onto another chip" — that is, only drop when entering a cell containing a chip, and only when not in straight mode? "After dropping, walks straight for about 20 more cells and then wanders again, so as not to undo its own work" — memory prevents immediately dropping again on the same chip. Should memory suppress drops? In Resnick's model, drops only occur when stepping on a chip, and the 20-cell walk prevents picking up and dropping again. If a carrying termite drops a chip in an adjacent cell and then wanders and steps on that same chip... it might drop it in the pile again. Memory prevents it: while memory>0, the termite walks straight, but if during that straight walk it crosses a chip cell, should it drop? Resnick: after picking up or dropping, walks straight for 20 steps "then wanders again." During the straight walk, do you still pick up / drop? I think during memory, it just moves straight and interactions don't apply — otherwise it might immediately re-drop. The simplest is: while memory>0, skip both pickup and drop logic (or maybe pickup is allowed?). Hmm. In the classic StarLogo "termites" model (Resnick's "Turtle Termites"? actually the ant/termite construction model in MIT's "Turtle Talk"? Resnick's termite model: the termite drops the chip only when it bumps into another chip? Let me recall: Mitchel Resnick's termite construction model (Logo/StarLogo): termites wander; if they pick up a chip and find another chip, they drop it near it. Memory prevents them from immediately re-dropping.
+
+Let's implement: while memory>0, move straight and no pickup/drop interaction. When memory hits 0, resume wandering.
+
+Actually, to be safe: while carrying with memory, if you step on a chip, could you also pick up another chip? That complicates things. Keep the no-interaction during memory.
+
+Rendering: chips #c07a45 rectangles, termites as 2-3px light grey #cccccc dots, orange #ff3b1d when carrying. Background #0d0f12.
+
+Grid size: choose based on window so cells are ~4-6px? Chip count = gridW*gridH*density. On a phone, the canvas is small; a 140x140 grid might work. Let's do a fixed grid of 180x180, cellSize = min(w,h)/grid? Canvas fills the window; compute cell size = floor(min(w,h)/GRID) and center the grid? More simply: fill the grid across the whole window with cellSize = w/GW? That makes cells non-square. Let's do this: GRID = 200 (fixed), cell = Math.max(2, Math.floor(Math.min(w,h)/GRID))? Hmm, on desktop 1920x1080, min=1080, cell=5, grid 200 → covers 1000px, letterbox. Or make grid dimensions match window's aspect: GW = round(w/cellTarget). Let's do this: cellTarget probably 5; GW = clamp(round(w/5), 80, 240)... chips are density*GW*GH. More simply: cell = max(3, min(w,h)/200); GW = ceil(w/cell); GH = ceil(h/cell). Then chips = GW*GH*0.25. At cell 3 on phone (390x844): GW=130, GH=281, chips ~9k. That's fine.
+
+Performance: rendering each frame: iterate over chip array (typed array of indices, or Uint8Array grid). Use Uint8Array grid, and render only changed cells? Simpler: render all cells where chip=1 — that's 25% of cells, ~11k rect fills per frame on desktop (200x200=40k*0.25=10k). fillRect 10k per frame at 60fps is probably okay but heavy on mobile. Alternative: keep a chip list and clear+redraw. Since chips only get added/removed, maintain an offscreen canvas for chips: draw/remove incrementally. Removal: paint with background color. That's efficient. Let's do that.
+
+Steps: each animation frame, run N ticks per frame based on speed slider (speed 1-100). Default speed probably corresponds to ticks/frame. "At default speed, big pile emerges within about 1 minute." 60fps, need ~3600 ticks per termite for pile formation; typical termite model: with memory 20, speed of about 1 cell per tick, piles form in a few thousand steps. Let's set default speed slider 50 → 8 ticks/frame → 480 ticks/sec → ~29k ticks per termite per minute. Should easily pile within a minute.
+
+Tick logic per termite:
+- angle += memory>0 ? 0 : (rand-0.5)*turnRate
+- x += cos(angle)*1; y += sin(angle)*1 (wrap? Resnick typically bounces or wraps. Let's wrap or clamp. Clamp with reflection? Wrapping creates torus; fine. Let's clamp to grid edges with bounce: reflect angle. Actually wrap is simpler and avoids termites piling at walls. Wrap with modulo.
+
+- newCell = floor(y)*GW+floor(x). chip at newCell:
+  - if memory==0:
+    - if !carrying && chip: remove chip, carrying=true, memory=20
+    - else if carrying && chip: find empty neighbor (including current? current cell has chip). Check 8 neighbors of current cell for cell with no chip; place chip there (grid=1, draw on offscreen), carrying=false, memory=20.
+
+Hmm wait: if carrying and stepping on a chip, drop it adjacent. But during memory, carrying termite crossing a chip cell doesn't drop. Good.
+
+Edge case: carrying termite picks up? Can't, only carrying one (single). While memory>0, ignore interactions.
+
+Termites render as small dots: radius = max(1.5, cell*0.4)? Keep about 2px. Draw each frame with a clearRect over the main canvas area? Main canvas: clear everything each frame, then drawImage(chipCanvas), then draw termites. This is fast.
+
+UI: top bar with step counter, Pause/Resume button, Restart button, speed slider, termites slider (default probably 200, range 10-600). Style it dark, touch-friendly, use viewport meta. Make controls compact so it works on phones: maybe position fixed top, flex wrap, semi-transparent background.
+
+Restart: reinitialize chips, termites, steps=0.
+
+Speed slider range 1..60 ticks/frame? Default probably 10. Also consider frame-rate: use rAF.
+
+Let me write the code.
+
+Details:
+
+```html
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Termite piles</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0f12;font-family:system-ui,sans-serif;color:#cfd3da}
+#ui{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 10px;background:rgba(13,15,18,.75);backdrop-filter:blur(4px);font-size:13px;z-index:2;user-select:none}
+...
+canvas{display:block}
+</style>
+```
+
+Buttons: styled with padding for touch (min-height 34px). Sliders also wider.
+
+JS:
+
+```js
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+let GW,GH,cell,chipCanvas,chipCtx,grid,chips?; 
+let termites=[],steps=0,paused=false;
+const CHIP_COLOR='#c07a45',BG='#0d0f12';
+let chipDensity=0.25;
+let speed=10, numTermites=250;
+let dpr = window.devicePixelRatio||1;
+```
+
+Resize: on resize, restart (simplest) — or rescale? Restart on resize/orientation change but debounce. Simply: window resize → init().
+
+init():
+```
+cell = Math.max(3, Math.round(Math.min(innerWidth,innerHeight)/220));
+```
+Hmm phone: min=390 → 390/220 ≈ 2 → max(3) → cell=3, GW=130, GH=281. Desktop 1080: 1080/220≈5, cell 5, GW=384? 1920/5=384, GH=216. 83k cells, 20k chips. Offscreen chip canvas so it's fine. But more cells means more chips per termite; that's fine.
+
+Actually maybe cell = max(3, min/180). Let's pick cell so grid is around 200-400 cells across. Use target=200: cell=max(3, round(min/200)). Desktop 1080→5.4→5. Phone 390→2→3.
+
+canvas size: set canvas.width=GW*cell*dpr, etc, style width GW*cell px. Center canvas with body flex? Canvas fixed to 0,0; fine.
+
+Uint8Array grid of chip occupancy.
+
+Offscreen chipCanvas at same pixel size (CSS pixel resolution? include dpr for sharpness — draw rects at device pixels). Let's render at dpr scale: canvas.width = GW*cell*dpr; ctx.scale(dpr,dpr)? For chip offscreen, draw each chip rect once: chipCtx.fillRect(cx*cell, cy*cell, cell, cell). Draw slightly smaller for gaps: fillRect(x, y, cell, cell) full cells — no gaps look solid at cell 5. Maybe leave a 1px gap when cell>=4: draw cell-? Let's draw full cells; simpler and looks like a pile. Actually slight gap looks better; draw size = cell (full). Good.
+
+setChip(idx, val): update grid and offscreen: if val: fill style color; else fillStyle BG; fillRect.
+
+initChips: random < density → set.
+
+Termites: {x,y,a,carry,m} random float positions, random angle, m=0.
+
+tick():
+```
+for each t:
+  if(t.m>0) t.m--; else t.a += (Math.random()-0.5)*0.6;
+  t.x+=Math.cos(t.a); t.y+=Math.sin(t.a);
+  wrap: if(t.x<0)t.x+=GW; else if(t.x>=GW)t.x-=GW; same y.
+  if(t.m===0... wait order.
+```
+Hmm: decrement m then check interactions only when m===0 (meaning just before the wander phase). Let me restructure: 
+
+```
+if(t.m>0){ // straight
+   move only; t.m--;
+   // no interactions
+} else {
+   t.a+=(Math.random()-0.5)*0.7;
+   move;
+   const cx=t.x|0, cy=t.y|0, i=cy*GW+cx;
+   if(grid[i]){
+     if(!t.carry){ grid[i]=0; paint(i); t.carry=true; t.m=20; }
+     else { // drop
+        // search empty neighbor
+        let best=-1;
+        for 8 neighbors: j in bounds (wrap? use wrap mod), if !grid[j] → collect; pick random
+        if found: setChip(j,1); t.carry=false; t.m=20;
+     }
+   }
+}
+```
+Wrap-around adjacency: use modulo.
+
+Neighbor offsets in a precomputed array.
+
+speed: ticks per frame = speed value (1-40?), default 8? "At default speed, big pile emerges within about 1 minute." Let's estimate: chip density 0.25, ~300 termites. Each chip gets picked up and moved. Rate: termite picks up chip in ~1/(local density) steps. Should be fine. Set default speed to 10 (600 ticks/sec). Should pile within a minute for sure. Good; slider max 40.
+
+Wait: with m=20 straight steps and cell step = 1 cell per tick, straight distance is 20 cells — matches spec "walks straight for about 20 cells". Good.
+
+Step counter: count ticks per frame; display with toLocaleString.
+
+Rendering loop:
+```
+function frame(){
+  if(!paused){ for(let s=0;s<speed;s++) tick(); steps+=speed; update counter; }
+  ctx.fillStyle=BG; fillRect all; ctx.drawImage(chipCanvas,0,0,GW*cell,GH*cell);
+  draw termites: ctx.fillStyle=carry? '#ff3b1d':'#c8cdd4'; for each t: ctx.fillRect(t.x*cell-1, t.y*cell-1, 2.5,2.5) or arc. rect faster.
+  requestAnimationFrame(frame);
+}
+```
+Draw termites with dpr scaling: set ctx.setTransform(dpr,0,0,dpr,0,0) once after sizing. Then work in CSS px. Similarly chipCanvas with transform.
+
+Termites size: about 3px: r = Math.max(1.5, cell*0.45). rect w = r*2.
+
+UI HTML:
+
+```
+<div id="ui">
+ <span id="steps">0</span> steps
+ <button id="pause">Pause</button>
+ <button id="restart">Restart</button>
+ <label>Speed <input type=range id=speed min=1 max=40 value=10></label>
+ <label>Termites <input type=range id=nt min=10 max=600 value=300></label>
+</div>
+```
+
+Termites slider change: if increase, add termites; if decrease, remove. Simpler: change live-adjusts count: push/pop random termites. Implement a setTermiteCount(n) function.
+
+Pause button toggles text.
+
+Resize handler with debounce → init().
+
+Let me write the final code carefully.
+
+Paint function:
+
+```
+function paintChip(i){
+  const x=i%GW, y=(i/GW)|0;
+  chipCtx.fillStyle = grid[i]?CHIP_COLOR:BG;
+  chipCtx.fillRect(x*cell, y*cell, cell, cell);
+}
+```
+
+Init chip canvas: fill whole with BG.
+
+Also, when a termite drops on top of itself... doesn't matter, it's visual only.
+
+One concern: memory prevents termites from re-dropping; also prevents re-pickup during memory. Good.
+
+Wrap-around adjacency neighbor list:
+```
+const DIRS=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+```
+Compute with wrap: nx=(x+d[0]+GW)%GW etc. If all 8 have chips (rare), keep carrying, maybe don't reset memory (so it tries next step on chip). With m=0 it'll try to drop every tick until success — good, but it sits on the chip cell... fine.
+
+Default termite count: 300? Slider range 10-800, default 300.
+
+Speed: default 10.
+
+Check chip density: 0.25. 25% of 83k = 20k chips on desktop — that's a lot but fine.
+
+Let me write it out.
+
+Also prevent scrolling on touch: touch-action none on canvas; overflow hidden.
+
+Counter element updated each frame — lightweight.
+
+Final code:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Termite Piles</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0f12}
+body{font-family:system-ui,-apple-system,sans-serif;color:#cdd2da}
+#c{display:block;position:fixed;left:0;top:0;touch-action:none}
+#ui{position:fixed;left:0;right:0;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 12px;background:rgba(13,15,18,.78);font-size:13px}
+#steps b{color:#e8eaee;font-variant-numeric:tabular-nums}
+button{background:#1c2027;color:#cdd2da;border:1px solid #333a45;border-radius:6px;padding:8px 14px;font-size:13px;cursor:pointer}
+button:active{background:#2a303a}
+label{display:flex;align-items:center;gap:6px}
+input[type=range]{width:120px;accent-color:#c07a45}
+#steps{min-width:110px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+ <span id="steps"><b>0</b> steps</span>
+ <button id="pauseBtn">Pause</button>
+ <button id="restartBtn">Restart</button>
+ <label>Speed <input id="speed" type="range" min="1" max="40" value="10"></label>
+ <label>Termites <input id="count" type="range" min="10" max="800" value="300"></label>
+</div>
+<script>
+...
+</script>
+</body></html>
+```
+
+JS body:
+
+```js
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const stepsEl=document.querySelector('#steps b');
+const BG='#0d0f12',CHIP='#c07a45',FREE_C='#c9ced6',FREE_B='#ff3b1d';
+const DIRS=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+let GW,GH,cell,W,H,chipCv,chipCtx,grid,bugs=[],steps=0,paused=false;
+let speed=10,target=300,density=.25,memory=20;
+
+function newBug(){return{x:Math.random()*GW,y:Math.random()*GH,a:Math.random()*Math.PI*2,carry:0,m:0}}
+function setCount(n){
+ while(bugs.length<n)bugs.push(newBug());
+ if(bugs.length>n)bugs.length=n;
+}
+function init(){
+ const m=Math.min(innerWidth,innerHeight);
+ cell=Math.max(3,Math.round(m/200));
+ GW=Math.max(40,Math.floor(innerWidth/cell));
+ GH=Math.max(40,Math.floor(innerHeight/cell));
+ W=GW*cell;H=GH*cell;
+ const dpr=window.devicePixelRatio||1;
+ canvas.width=W*dpr;canvas.height=H*dpr;
+ canvas.style.width=W+'px';canvas.style.height=H+'px';
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ chipCv=document.createElement('canvas');
+ chipCv.width=W*dpr;chipCv.height=H*dpr;
+ chipCtx=chipCv.getContext('2d');
+ chipCtx.setTransform(dpr,0,0,dpr,0,0);
+ grid=new Uint8Array(GW*GH);
+ chipCtx.fillStyle=BG;chipCtx.fillRect(0,0,W,H);
+ for(let i=0;i<grid.length;i++)if(Math.random()<density)setChip(i,1);
+ bugs=[];steps=0;
+ setCount(target);
+}
+function setChip(i,v){
+ grid[i]=v;
+ const x=i%GW,y=(i/GW)|0;
+ chipCtx.fillStyle=v?CHIP:BG;
+ chipCtx.fillRect(x*cell,y*cell,cell,cell);
+}
+function tick(){
+ const r=cell*0? ... 
+ for(const t of bugs){
+   if(t.m>0){t.m--;}
+   else{t.a+=(Math.random()-.5)*.7;}
+   t.x+=Math.cos(t.a);t.y+=Math.sin(t.a);
+   if(t.x<0)t.x+=GW;else if(t.x>=GW)t.x-=GW;
+   if(t.y<0)t.y+=GH;else if(t.y>=GH)t.y-=GH;
+   if(t.m===0){
+     const cx=t.x|0,cy=t.y|0,i=cy*GW+cx;
+     if(grid[i]){
+       if(!t.carry){setChip(i,0);t.carry=1;t.m=memory;}
+       else{
+         let opts=[];
+         for(const d of DIRS){
+           const j=((cy+d[1]+GH)%GH)*GW+((cx+d[0]+GW)%GW);
+           if(!grid[j])opts.push(j);
+         }
+         if(opts.length){
+           setChip(opts[(Math.random()*opts.length)|0],1);
+           t.carry=0;t.m=memory;
+         }
+       }
+     }
+   }
+ }
+}
+```
+
+Wait bug: check `t.m===0` after decrementing m — after setting t.m=memory (20), the following ticks decrement. But at the moment we pick up, we set m=20, then check `if(t.m===0)`? No, we already set m before? Order: at the moment of interaction m===0 is checked; we set m=20. Next tick: m>0 → decrement to 19, and t.m===0 is false → straight. Good. After 20 decrements m becomes 0 → in that tick m is decremented from 1 to 0, then check `t.m===0` → interaction allowed on that tick, but wandering branch: if m>0 we did decrement, not turn. So after decrement to 0, it goes straight but can interact. Minor: one extra straight step with interaction — fine ("about 20"). Actually a slight inconsistency: on that tick it didn't turn (moved straight) but interacted. Fine.
+
+Hmm one subtle thing: during straight mode, interactions are disabled, so carrying termite crossing chips doesn't drop. Also not-carrying one won't pick up during memory — that's "walks straight... then wanders again, so as not to undo its own work". Matches spec.
+
+Render loop:
+
+```js
+const r=Math.max(1.4,cell*.42);
+function draw(){
+ ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);
+ ctx.drawImage(chipCv,0,0,W,H);
+ for(let pass=0;pass<2;pass++){
+   ctx.fillStyle=pass?FREE_C:FREE_B; // pass0 carrying? 
+ }
+```
+Simpler: two loops, or per-bug fillStyle switch. Fillstyle switching per bug is fine (~300 bugs).
+
+```js
+ for(const t of bugs){
+   ctx.fillStyle=t.carry?FREE_B:FREE_C;
+   ctx.fillRect(t.x*cell-r,t.y*cell-r,r*2,r*2);
+ }
+```
+
+Frame:
+
+```js
+function frame(){
+ if(!paused){
+   for(let s=0;s<speed;s++){tick();steps++;}
+   stepsEl.textContent=steps.toLocaleString();
+ }
+ draw();
+ requestAnimationFrame(frame);
+}
+```
+
+drawImage with transform: chipCv is dpr-scaled; drawImage(chipCv,0,0,W,H) under dpr transform scales W,H CSS → device px correctly, source is full canvas. Good.
+
+Controls:
+
+```js
+const pauseBtn=..., restartBtn=...;
+pauseBtn.onclick=()=>{paused=!paused;pauseBtn.textContent=paused?'Resume':'Pause';};
+restartBtn.onclick=init;
+speedEl.oninput=e=>speed=+e.target.value;
+countEl.oninput=e=>{target=+e.target.value;setCount(target);};
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(init,150);});
+init();frame();
+```
+
+Note: init resets steps but slider values persist (speed variable stays). Good.
+
+Also, count slider on restart: init calls setCount(target) — target is updated. Good.
+
+Recheck: `stepsEl` — querySelector('#steps b').
+
+Termites wrap; chips wrap via adjacency modulo. Grid indexing fine.
+
+Performance: tick() per bug is lightweight; speed max 40 with 800 bugs → 32k ticks/frame — a bit heavy but user's choice.
+
+Phone: cell 3, chip rect 3px — visible. Termites ~2.5px.
+
+Let me write the final answer.

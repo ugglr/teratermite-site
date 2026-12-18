@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Termite Piles</title>
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:#0d0f12; }
+  body { font-family: system-ui, -apple-system, sans-serif; color:#cdd2da; }
+  #c { display:block; position:fixed; left:0; top:0; touch-action:none; }
+  #ui {
+    position:fixed; left:0; right:0; top:0; z-index:2;
+    display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px;
+    padding:8px 12px; background:rgba(13,15,18,.78); font-size:13px;
+    user-select:none; -webkit-user-select:none;
+  }
+  #steps { min-width:118px; }
+  #steps b { color:#e8eaee; font-variant-numeric:tabular-nums; }
+  button {
+    background:#1c2027; color:#cdd2da; border:1px solid #333a45;
+    border-radius:6px; padding:9px 14px; font-size:13px; cursor:pointer;
+  }
+  button:active { background:#2a303a; }
+  label { display:flex; align-items:center; gap:6px; }
+  input[type=range] { width:110px; accent-color:#c07a45; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <span id="steps"><b>0</b> steps</span>
+  <button id="pauseBtn">Pause</button>
+  <button id="restartBtn">Restart</button>
+  <label>Speed <input id="speed" type="range" min="1" max="40" value="10"></label>
+  <label>Termites <input id="count" type="range" min="10" max="800" value="300"></label>
+</div>
+<script>
+"use strict";
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const stepsEl = document.querySelector('#steps b');
+const pauseBtn = document.getElementById('pauseBtn');
+const restartBtn = document.getElementById('restartBtn');
+const speedEl = document.getElementById('speed');
+const countEl = document.getElementById('count');
+
+const BG = '#0d0f12', CHIP = '#c07a45', TERM_FREE = '#c9ced6', TERM_BUSY = '#ff3b1d';
+const DIRS = [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+const DENSITY = 0.25, MEMORY = 20;
+
+let GW, GH, cell, W, H, chipCv, chipCtx, grid;
+let bugs = [], steps = 0, paused = false;
+let speed = 10, target = 300;
+
+function newBug() {
+  return { x: Math.random()*GW, y: Math.random()*GH,
+           a: Math.random()*Math.PI*2, carry: 0, m: 0 };
+}
+function setCount(n) {
+  while (bugs.length < n) bugs.push(newBug());
+  if (bugs.length > n) bugs.length = n;
+}
+
+function init() {
+  const m = Math.min(innerWidth, innerHeight);
+  cell = Math.max(3, Math.round(m / 200));          // target ~200 cells on short side
+  GW = Math.max(40, Math.floor(innerWidth  / cell));
+  GH = Math.max(40, Math.floor(innerHeight / cell));
+  W = GW * cell; H = GH * cell;
+
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr;  canvas.height = H * dpr;
+  canvas.style.width = W + 'px';  canvas.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  chipCv = document.createElement('canvas');
+  chipCv.width = W * dpr;  chipCv.height = H * dpr;
+  chipCtx = chipCv.getContext('2d');
+  chipCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  chipCtx.fillStyle = BG;
+  chipCtx.fillRect(0, 0, W, H);
+
+  grid = new Uint8Array(GW * GH);
+  for (let i = 0; i < grid.length; i++)
+    if (Math.random() < DENSITY) setChip(i, 1);
+
+  bugs = [];
+  steps = 0;
+  stepsEl.textContent = '0';
+  setCount(target);
+}
+
+function setChip(i, v) {
+  grid[i] = v;
+  const x = i % GW, y = (i / GW) | 0;
+  chipCtx.fillStyle = v ? CHIP : BG;
+  chipCtx.fillRect(x * cell, y * cell, cell, cell);
+}
+
+function tick() {
+  for (const t of bugs) {
+    if (t.m > 0) {
+      t.m--;                       // marching straight ahead, no interactions
+    } else {
+      t.a += (Math.random() - 0.5) * 0.7;   // small random turn while wandering
+    }
+    t.x += Math.cos(t.a);
+    t.y += Math.sin(t.a);
+    if (t.x < 0) t.x += GW; else if (t.x >= GW) t.x -= GW;
+    if (t.y < 0) t.y += GH; else if (t.y >= GH) t.y -= GH;
+
+    if (t.m === 0) {
+      const cx = t.x | 0, cy = t.y | 0, i = cy * GW + cx;
+      if (grid[i]) {
+        if (!t.carry) {
+          setChip(i, 0);           // pick up
+          t.carry = 1;
+          t.m = MEMORY;
+        } else {
+          // drop next to this chip: pick a random empty neighbouring cell
+          const opts = [];
+          for (const d of DIRS) {
+            const j = ((cy + d[1] + GH) % GH) * GW + ((cx + d[0] + GW) % GW);
+            if (!grid[j]) opts.push(j);
+          }
+          if (opts.length) {
+            setChip(opts[(Math.random() * opts.length) | 0], 1);
+            t.carry = 0;
+            t.m = MEMORY;
+          }
+        }
+      }
+    }
+  }
+}
+
+function draw() {
+  ctx.fillStyle = BG;
+  ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(chipCv, 0, 0, W, H);
+  const r = Math.max(1.4, cell * 0.42);
+  for (const t of bugs) {
+    ctx.fillStyle = t.carry ? TERM_BUSY : TERM_FREE;
+    ctx.fillRect(t.x * cell - r, t.y * cell - r, r * 2, r * 2);
+  }
+}
+
+function frame() {
+  if (!paused) {
+    for (let s = 0; s < speed; s++) { tick(); steps++; }
+    stepsEl.textContent = steps.toLocaleString();
+  }
+  draw();
+  requestAnimationFrame(frame);
+}
+
+pauseBtn.addEventListener('click', () => {
+  paused = !paused;
+  pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+});
+restartBtn.addEventListener('click', init);
+speedEl.addEventListener('input', e => { speed = +e.target.value; });
+countEl.addEventListener('input', e => { target = +e.target.value; setCount(target); });
+
+let rt;
+addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(init, 200); });
+
+init();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

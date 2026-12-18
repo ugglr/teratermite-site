@@ -118,6 +118,9 @@ article table { margin-bottom: 1rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-top: 1.5rem; }
 .button { background: var(--ink); color: var(--page); font-weight: 600; text-decoration: none; padding: .6rem 1.1rem; border-radius: 4px; }
 .button:hover { background: var(--hot); color: var(--page); }
+a > img { display: block; width: 100%; height: auto; }
+blockquote { margin: 1.5rem 0; padding-left: 1rem; border-left: 2px solid var(--hot); }
+.showcase > a { display: block; margin: 1.5rem 0 1rem; }
 
 /* the bites: three circles cut out of the words, over the same words in red that show as a rim */
 @property --r { syntax: "<length>"; inherits: true; initial-value: -2px; }
